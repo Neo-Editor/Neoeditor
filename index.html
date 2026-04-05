@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neo Editor - Professional SQL Client with Zero Setup</title>
+  <meta name="description" content="Neo Editor is a free, AI-powered SQL client with zero setup. Supports SQLite, MySQL, PostgreSQL. Built by Surya Sekhar Roy at SunTech Lab.">
+  <meta name="keywords" content="SQL editor, database client, free SQL tool, SQLite, MySQL, PostgreSQL, AI debugging, Neo Editor">
+  <meta name="author" content="Surya Sekhar Roy">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: #151c2e;
+      --bg-card-hover: #1a2340;
+      --accent: #3b82f6;
+      --accent-glow: #60a5fa;
+      --accent-dim: #1e3a5f;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: #1e293b;
+      --border-bright: #334155;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: white;
+    }
+
+    /* ---- NAV ---- */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10, 14, 26, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.3s;
+    }
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .nav-logo-icon {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--accent), #818cf8);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 800; color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .nav-logo-text {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+    .nav-links { display: flex; gap: 2rem; align-items: center; }
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-cta {
+      background: var(--accent) !important;
+      color: #fff !important;
+      padding: 0.5rem 1.25rem;
+      border-radius: 6px;
+      font-weight: 600 !important;
+      transition: opacity 0.2s !important;
+    }
+    .nav-cta:hover { opacity: 0.9; }
+    .nav-mobile-btn {
+      display: none;
+      background: none; border: none; color: var(--text-primary);
+      font-size: 1.5rem; cursor: pointer;
+    }
+
+    /* ---- HERO ---- */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 2rem 80px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40%; left: 50%; transform: translateX(-50%);
+      width: 900px; height: 900px;
+      background: radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-bright);
+      font-size: 0.8rem; font-weight: 500;
+      color: var(--accent-glow);
+      margin-bottom: 2rem;
+      animation: fadeInUp 0.6s ease-out;
+    }
+    .hero-badge .dot {
+      width: 6px; height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.5rem;
+      animation: fadeInUp 0.6s ease-out 0.1s both;
+    }
+    .hero h1 .gradient-text {
+      background: linear-gradient(135deg, var(--accent), #a78bfa, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin-bottom: 2.5rem;
+      animation: fadeInUp 0.6s ease-out 0.2s both;
+    }
+    .hero-buttons {
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 4rem;
+      animation: fadeInUp 0.6s ease-out 0.3s both;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0.75rem 1.75rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.25s ease;
+      cursor: pointer; border: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(59,130,246,0.3);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 30px rgba(59,130,246,0.5);
+      transform: translateY(-2px);
+    }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-bright);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .hero-image {
+      max-width: 960px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5), 0 0 40px rgba(59,130,246,0.08);
+      animation: fadeInUp 0.8s ease-out 0.4s both;
+    }
+
+    /* ---- SECTIONS ---- */
+    section { padding: 100px 2rem; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .section-label {
+      display: inline-block;
+      font-size: 0.75rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--accent-glow);
+      margin-bottom: 0.75rem;
+    }
+    .section-title {
+      font-size: clamp(1.75rem, 4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+    .section-sub {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+    }
+
+    /* ---- FEATURES GRID ---- */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.25rem;
+      margin-top: 3.5rem;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .feature-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    }
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .feature-card:hover::after { opacity: 1; }
+    .feature-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      margin-bottom: 1.25rem;
+    }
+    .fi-blue { background: rgba(59,130,246,0.12); color: var(--accent-glow); }
+    .fi-green { background: rgba(34,197,94,0.12); color: var(--green); }
+    .fi-amber { background: rgba(245,158,11,0.12); color: var(--amber); }
+    .fi-red { background: rgba(239,68,68,0.12); color: var(--red); }
+    .fi-purple { background: rgba(168,139,250,0.12); color: #a78bfa; }
+    .fi-cyan { background: rgba(34,211,238,0.12); color: #22d3ee; }
+    .feature-card h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ---- CODE DEMO ---- */
+    .demo-section { background: var(--bg-secondary); }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      margin-top: 3rem;
+      align-items: center;
+    }
+    .code-window {
+      background: #0d1117;
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+    }
+    .code-titlebar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 16px;
+      background: #161b22;
+      border-bottom: 1px solid var(--border);
+    }
+    .code-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .code-dot-r { background: #ff5f57; }
+    .code-dot-y { background: #febc2e; }
+    .code-dot-g { background: #28c840; }
+    .code-titlebar span {
+      margin-left: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .code-body {
+      padding: 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.8;
+      color: #c9d1d9;
+      overflow-x: auto;
+    }
+    .code-body .kw { color: #ff7b72; }
+    .code-body .fn { color: #d2a8ff; }
+    .code-body .str { color: #a5d6ff; }
+    .code-body .num { color: #79c0ff; }
+    .code-body .cm { color: #8b949e; }
+    .demo-text h3 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    .demo-text p {
+      color: var(--text-secondary);
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+    .check-list { list-style: none; }
+    .check-list li {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0.4rem 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+    .check-list li i {
+      color: var(--green);
+      font-size: 0.8rem;
+      width: 18px;
+    }
+
+    /* ---- COMPARISON TABLE ---- */
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 3rem;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .comparison-table th, .comparison-table td {
+      padding: 1rem 1.5rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .comparison-table thead th {
+      background: var(--bg-card);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+    .comparison-table thead th:first-child { color: var(--text-primary); }
+    .comparison-table tbody tr { background: var(--bg-secondary); }
+    .comparison-table tbody tr:hover { background: var(--bg-card); }
+    .comparison-table .highlight-col {
+      background: rgba(59,130,246,0.06) !important;
+      font-weight: 600;
+      color: var(--accent-glow);
+    }
+    .comparison-table thead .highlight-col {
+      background: rgba(59,130,246,0.15) !important;
+      color: var(--accent-glow) !important;
+    }
+    .check-icon { color: var(--green); }
+    .cross-icon { color: var(--text-muted); }
+    .price-free { color: var(--green); font-weight: 700; }
+
+    /* ---- DB SUPPORTED ---- */
+    .db-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 3rem;
+    }
+    .db-card {
+      display: flex; align-items: center; gap: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      transition: all 0.25s;
+    }
+    .db-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .db-icon {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+    .db-card h4 { font-size: 1rem; font-weight: 700; }
+    .db-card p { font-size: 0.8rem; color: var(--text-muted); }
+    .db-tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.12);
+      color: var(--green);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* ---- DOWNLOAD CTA ---- */
+    .download-section {
+      text-align: center;
+      background: var(--bg-secondary);
+      position: relative;
+      overflow: hidden;
+    }
+    .download-section::before {
+      content: '';
+      position: absolute;
+      bottom: -200px; left: 50%; transform: translateX(-50%);
+      width: 800px; height: 500px;
+      background: radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .download-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-top: 3rem;
+    }
+    .download-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      transition: all 0.3s;
+    }
+    .download-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    .download-card i {
+      font-size: 2.5rem;
+      color: var(--accent-glow);
+      margin-bottom: 1rem;
+    }
+    .download-card h3 { font-size: 1.15rem; margin-bottom: 0.25rem; }
+    .download-card p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+    .download-card .btn { width: 100%; justify-content: center; }
+
+    /* ---- FOOTER ---- */
+    footer {
+      padding: 60px 2rem 40px;
+      border-top: 1px solid var(--border);
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 3rem;
+      margin-bottom: 3rem;
+    }
+    .footer-brand .nav-logo { margin-bottom: 1rem; }
+    .footer-brand p { font-size: 0.85rem; color: var(--text-muted); max-width: 280px; }
+    .footer-col h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    .footer-col a {
+      display: block;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      padding: 0.3rem 0;
+      transition: color 0.2s;
+    }
+    .footer-col a:hover { color: var(--text-primary); }
+    .footer-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .footer-bottom a { color: var(--text-secondary); text-decoration: none; }
+    .footer-bottom a:hover { color: var(--text-primary); }
+
+    /* ---- ANIMATIONS ---- */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-on-scroll {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .animate-on-scroll.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 900px) {
+      .demo-grid { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+      .comparison-table { font-size: 0.8rem; }
+      .comparison-table th, .comparison-table td { padding: 0.7rem 0.8rem; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .nav-mobile-btn { display: block; }
+      .footer-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+      section { padding: 60px 1.25rem; }
+      .hero { padding: 100px 1.25rem 60px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .download-cards { grid-template-columns: 1fr; }
+      .db-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-icon">N</div>
+    <span class="nav-logo-text">Neo Editor</span>
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#databases">Databases</a>
+    <a href="#comparison">Compare</a>
+    <a href="https://github.com/Neo-Editor/Neo-Editor" target="_blank">GitHub</a>
+    <a href="https://github.com/Neo-Editor/Neo-Editor/releases" class="nav-cta" target="_blank"><i class="fa-solid fa-download" style="font-size:0.8rem"></i> Download</a>
+  </div>
+  <button class="nav-mobile-btn" onclick="document.querySelector('.nav-links').classList.toggle('mobile-open')" aria-label="Toggle menu">
+    <i class="fa-solid fa-bars"></i>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge"><span class="dot"></span> v1.0.0 LTS &mdash; Free &amp; Open Source</div>
+  <h1>The SQL Editor<br><span class="gradient-text">You've Been Waiting For</span></h1>
+  <p>Professional-grade SQL client with AI debugging, multi-database support, and zero setup. Free forever. Built for developers who ship fast.</p>
+  <div class="hero-buttons">
+    <a href="https://github.com/Neo-Editor/Neo-Editor/releases" class="btn btn-primary" target="_blank"><i class="fa-solid fa-download"></i> Download Free</a>
+    <a href="https://github.com/Neo-Editor/Neo-Editor" class="btn btn-secondary" target="_blank"><i class="fa-brands fa-github"></i> View Source</a>
+    <a href="https://sql-exec-win.preview.emergentagent.com" class="btn btn-secondary" target="_blank"><i class="fa-solid fa-globe"></i> Try Online</a>
+  </div>
+  <img src="https://static.prod-images.emergentagent.com/jobs/12ff4b6d-177c-4935-a19d-fa23dd2c7a26/images/297c203baf3a5c3171396cca415a2cc6745fe4b7c7f8d4a1b5fc8dd240636564.png" alt="Neo Editor - Professional SQL Client" class="hero-image" loading="lazy">
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <span class="section-label animate-on-scroll">Features</span>
+    <h2 class="section-title animate-on-scroll">Everything you need.<br>Nothing you don't.</h2>
+    <p class="section-sub animate-on-scroll">Neo Editor ships with every feature a professional SQL developer needs, out of the box.</p>
+
+    <div class="features-grid">
+      <div class="feature-card animate-on-scroll">
+        <div class="feature-icon fi-blue"><i class="fa-solid fa-bolt"></i></div>
+        <h3>Zero Setup</h3>
+        <p>Three pre-configured databases (SQLite, MySQL, PostgreSQL) with realistic sample data. Install and start querying in seconds.</p>
+      </div>
+      <div class="feature-card animate-on-scroll">
+        <div class="feature-icon fi-purple"><i class="fa-solid fa-brain"></i></div>
+        <h3>AI-Powered Debugging</h3>
+        <p>Local AI model analyzes your queries and errors, providing intelligent suggestions and fixes. Runs entirely offline on your machine.</p>
+      </div>
+      <div class="feature-card animate-on-scroll">
+        <div class="feature-icon fi-green"><i class="fa-solid fa-file-export"></i></div>
+        <h3>Export Anywhere</h3>
+        <p>One-click export to CSV, JSON, Excel (.xlsx), and SQL INSERT statements. Professional-grade data export pipeline.</p>
+      </div>
+      <div class="feature-card animate-on-scroll">
+        <div class="feature-icon fi-amber"><i class="fa-solid fa-sitemap"></i></div>
+        <h3>Schema Explorer</h3>
+        <p>Visual tree view of your entire database structure. Browse tables, columns, types, and relationships at a glance.</p>
+      </div>
+      <div class="feature-card animate-on-scroll">
+        <div class="feature-icon fi-red"><i class="fa-solid fa-shield-halved"></i></div>
+        <h3>Encrypted Storage</h3>
+        <p>Save queries with password-based AES encryption. Your proprietary queries never leave your machine unprotected.</p>
+      </div>
+      <div class="feature-card animate-on-scroll">
+        <div class="feature-icon fi-cyan"><i class="fa-solid fa-keyboard"></i></div>
+        <h3>Power User Shortcuts</h3>
+        <p>Ctrl+Enter to run, Ctrl+K to format, Ctrl+E to export. Full keyboard-driven workflow for maximum productivity.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CODE DEMO -->
+<section class="demo-section" id="demo">
+  <div class="container">
+    <div class="demo-grid">
+      <div class="code-window animate-on-scroll">
+        <div class="code-titlebar">
+          <div class="code-dot code-dot-r"></div>
+          <div class="code-dot code-dot-y"></div>
+          <div class="code-dot code-dot-g"></div>
+          <span>query.sql</span>
+        </div>
+        <div class="code-body">
+<span class="cm">-- Neo Editor: Zero Setup SQL</span>
+<br><br>
+<span class="kw">SELECT</span> u.name, u.department,
+<br>&nbsp;&nbsp;<span class="fn">COUNT</span>(o.id) <span class="kw">AS</span> total_orders,
+<br>&nbsp;&nbsp;<span class="fn">SUM</span>(o.amount) <span class="kw">AS</span> revenue
+<br><span class="kw">FROM</span> users u
+<br><span class="kw">INNER JOIN</span> orders o
+<br>&nbsp;&nbsp;<span class="kw">ON</span> u.id = o.user_id
+<br><span class="kw">WHERE</span> o.status = <span class="str">'completed'</span>
+<br><span class="kw">GROUP BY</span> u.name, u.department
+<br><span class="kw">HAVING</span> <span class="fn">SUM</span>(o.amount) > <span class="num">100</span>
+<br><span class="kw">ORDER BY</span> revenue <span class="kw">DESC</span>;
+        </div>
+      </div>
+      <div class="demo-text animate-on-scroll">
+        <h3>Write SQL. Get answers.</h3>
+        <p>Neo Editor comes with sample e-commerce, CRM, and HR databases pre-loaded. No configuration files, no connection strings, no docker compose. Just open and query.</p>
+        <ul class="check-list">
+          <li><i class="fa-solid fa-check"></i> Syntax highlighting with SQL formatting</li>
+          <li><i class="fa-solid fa-check"></i> Auto-save query history with timestamps</li>
+          <li><i class="fa-solid fa-check"></i> 10+ built-in SQL snippet templates</li>
+          <li><i class="fa-solid fa-check"></i> Real-time execution time tracking</li>
+          <li><i class="fa-solid fa-check"></i> Dark and Light theme support</li>
+          <li><i class="fa-solid fa-check"></i> Query statistics dashboard</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DATABASES -->
+<section id="databases">
+  <div class="container">
+    <span class="section-label animate-on-scroll">Database Support</span>
+    <h2 class="section-title animate-on-scroll">Your databases. Ready to go.</h2>
+    <p class="section-sub animate-on-scroll">Pre-configured embedded databases with sample data. Also connect to your own external servers.</p>
+
+    <div class="db-grid">
+      <div class="db-card animate-on-scroll">
+        <div class="db-icon fi-blue"><i class="fa-solid fa-database"></i></div>
+        <div>
+          <h4>SQLite</h4>
+          <p>E-commerce sample data</p>
+          <span class="db-tag">Zero Setup</span>
+        </div>
+      </div>
+      <div class="db-card animate-on-scroll">
+        <div class="db-icon fi-amber"><i class="fa-solid fa-database"></i></div>
+        <div>
+          <h4>MySQL</h4>
+          <p>Customer management data</p>
+          <span class="db-tag">Zero Setup</span>
+        </div>
+      </div>
+      <div class="db-card animate-on-scroll">
+        <div class="db-icon fi-cyan"><i class="fa-solid fa-database"></i></div>
+        <div>
+          <h4>PostgreSQL</h4>
+          <p>HR analytics data</p>
+          <span class="db-tag">Zero Setup</span>
+        </div>
+      </div>
+      <div class="db-card animate-on-scroll">
+        <div class="db-icon fi-purple"><i class="fa-solid fa-server"></i></div>
+        <div>
+          <h4>SQL Server</h4>
+          <p>Connect to external MSSQL</p>
+          <span class="db-tag" style="background:rgba(168,139,250,0.12);color:#a78bfa">External</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section id="comparison" class="demo-section">
+  <div class="container">
+    <span class="section-label animate-on-scroll">Comparison</span>
+    <h2 class="section-title animate-on-scroll">How Neo Editor stacks up</h2>
+    <p class="section-sub animate-on-scroll">Same features as premium tools. Zero cost.</p>
+
+    <table class="comparison-table animate-on-scroll">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th class="highlight-col">Neo Editor</th>
+          <th>TablePlus</th>
+          <th>DBeaver</th>
+          <th>DataGrip</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Price</td>
+          <td class="highlight-col price-free">FREE</td>
+          <td>$79</td>
+          <td>Free / $199</td>
+          <td>$89/yr</td>
+        </tr>
+        <tr>
+          <td>Zero Setup Databases</td>
+          <td class="highlight-col"><i class="fa-solid fa-check check-icon"></i> 3 DBs</td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+        </tr>
+        <tr>
+          <td>AI Debugging</td>
+          <td class="highlight-col"><i class="fa-solid fa-check check-icon"></i> Offline</td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+          <td>Paid only</td>
+        </tr>
+        <tr>
+          <td>Export CSV/JSON/Excel</td>
+          <td class="highlight-col"><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+        </tr>
+        <tr>
+          <td>Schema Explorer</td>
+          <td class="highlight-col"><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+        </tr>
+        <tr>
+          <td>Encrypted Storage</td>
+          <td class="highlight-col"><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+        </tr>
+        <tr>
+          <td>Offline Desktop App</td>
+          <td class="highlight-col"><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+        </tr>
+        <tr>
+          <td>Open Source</td>
+          <td class="highlight-col"><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+          <td><i class="fa-solid fa-check check-icon"></i></td>
+          <td><i class="fa-solid fa-xmark cross-icon"></i></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section class="download-section" id="download">
+  <div class="container" style="position:relative;z-index:1;">
+    <span class="section-label animate-on-scroll">Get Started</span>
+    <h2 class="section-title animate-on-scroll">Download Neo Editor</h2>
+    <p class="section-sub animate-on-scroll" style="margin:0 auto 0.5rem;">Install once. Use forever. No internet needed after download.</p>
+
+    <div class="download-cards">
+      <div class="download-card animate-on-scroll">
+        <i class="fa-brands fa-windows"></i>
+        <h3>Windows</h3>
+        <p>Windows 10 / 11</p>
+        <a href="https://github.com/Neo-Editor/Neo-Editor/releases" class="btn btn-primary" target="_blank"><i class="fa-solid fa-download"></i> Download .exe</a>
+      </div>
+      <div class="download-card animate-on-scroll">
+        <i class="fa-brands fa-linux"></i>
+        <h3>Linux</h3>
+        <p>Ubuntu, Debian, Fedora</p>
+        <a href="https://github.com/Neo-Editor/Neo-Editor/releases" class="btn btn-primary" target="_blank"><i class="fa-solid fa-download"></i> Download .AppImage</a>
+      </div>
+      <div class="download-card animate-on-scroll">
+        <i class="fa-brands fa-apple"></i>
+        <h3>macOS</h3>
+        <p>macOS 11+ (Intel / ARM)</p>
+        <a href="https://github.com/Neo-Editor/Neo-Editor/releases" class="btn btn-primary" target="_blank"><i class="fa-solid fa-download"></i> Download .dmg</a>
+      </div>
+    </div>
+
+    <p style="margin-top:2.5rem;font-size:0.85rem;color:var(--text-muted);" class="animate-on-scroll">
+      Or build from source: <code style="background:var(--bg-card);padding:2px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:0.8rem;">git clone https://github.com/Neo-Editor/Neo-Editor.git</code>
+    </p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#" class="nav-logo">
+          <div class="nav-logo-icon">N</div>
+          <span class="nav-logo-text">Neo Editor</span>
+        </a>
+        <p>Professional SQL client with AI debugging and zero setup. Free and open source forever.</p>
+        <p style="margin-top:1rem;color:var(--text-secondary);font-weight:500;">Created by <strong>Surya Sekhar Roy</strong></p>
+        <p style="font-size:0.85rem;color:var(--text-muted);">SunTech Lab</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#databases">Databases</a>
+        <a href="#comparison">Compare</a>
+        <a href="#download">Download</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="https://github.com/Neo-Editor/Neo-Editor" target="_blank">GitHub</a>
+        <a href="https://github.com/Neo-Editor/Neo-Editor/releases" target="_blank">Releases</a>
+        <a href="https://github.com/Neo-Editor/Neo-Editor/issues" target="_blank">Report Bug</a>
+        <a href="https://github.com/Neo-Editor/Neo-Editor/discussions" target="_blank">Community</a>
+      </div>
+      <div class="footer-col">
+        <h4>Connect</h4>
+        <a href="https://github.com/Neo-Editor" target="_blank">GitHub Org</a>
+        <a href="https://github.com/Neo-Editor/Neo-Editor" target="_blank">Star on GitHub</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Surya Sekhar Roy &mdash; SunTech Lab. All rights reserved.</span>
+      <span>MIT License &middot; <a href="https://github.com/Neo-Editor/Neo-Editor/blob/main/LICENSE" target="_blank">View License</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Scroll animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+
+  // Mobile menu
+  const style = document.createElement('style');
+  style.textContent = `
+    @media (max-width: 640px) {
+      .nav-links.mobile-open {
+        display: flex !important;
+        flex-direction: column;
+        position: absolute;
+        top: 64px; left: 0; right: 0;
+        background: var(--bg-primary);
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 2rem 1.5rem;
+        gap: 0.75rem;
+        z-index: 99;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+</script>
+
+</body>
+</html>
